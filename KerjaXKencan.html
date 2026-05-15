@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Otoritas Tertinggi Admin</title>
+    <!-- Menggunakan CSS Bootstrap Gratis via CDN agar tampilan rapi -->
+    <link href="https://jsdelivr.net" rel="stylesheet">
+    <!-- Menggunakan Library Supabase CDN Resmi -->
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">🛡️ Otoritas Utama Admin - Jasa Pacaran & Kerja</span>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <!-- SEKSI 1: VERIFIKASI KTP -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white font-weight-bold">
+                📝 Persetujuan Verifikasi KTP Pengguna (18+)
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Nama</th>
+                                <th>No. HP</th>
+                                <th>Foto KTP</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ktp-table-body">
+                            <!-- Data KTP dari database akan muncul di sini secara otomatis -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEKSI 2: PENINJAUAN SENGKETA DAN PELANGGARAN -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-danger text-white font-weight-bold">
+                ⚠️ Laporan Kasus Pelanggaran & Sengketa Dana Pacaran
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Pelapor</th>
+                                <th>Terlapor (ID)</th>
+                                <th>Alasan Kasus</th>
+                                <th>Tindakan Otoritas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            <!-- Data laporan pelanggaran akan muncul di sini secara otomatis -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ISI DENGAN DATA KREDENSIAL SUPABASE GRATIS ANDA
+        const SUPABASE_URL = "https://URL_SUPABASE_GRATIS_ANDA.supabase.co";
+        const SUPABASE_ANON_KEY = "DEAL_KEY_ANONIM_SUPABASE_ANDA";
+
+        // Inisialisasi koneksi database
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Fungsi Load Data KTP yang statusnya masih 'pending'
+        async function loadPendingKTP() {
+            const tbody = document.getElementById('ktp-table-body');
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">Memuat data...</td></tr>';
+
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('status_ktp', 'pending');
+
+            tbody.innerHTML = '';
+            if (data && data.length > 0) {
+                data.forEach(user => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${user.nama}</strong></td>
+                            <td>${user.no_hp}</td>
+                            <td><a href="${user.url_foto_ktp}" target="_blank" class="btn btn-sm btn-outline-secondary">Lihat KTP</a></td>
+                            <td>
+                                <button onclick="updateKTP('${user.id}', 'approved')" class="btn btn-sm btn-success me-2">Setujui</button>
+                                <button onclick="updateKTP('${user.id}', 'rejected')" class="btn btn-sm btn-danger">Tolak</button>
+                            </td>
+                        </tr>`;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Tidak ada antrean KTP baru.</td></tr>';
+            }
+        }
+
+        // Fungsi Update Status KTP Pengguna
+        async function updateKTP(userId, status Baru) {
+            const { error } = await supabase.from('profiles').update({ status_ktp: statusBaru }).eq('id', userId);
+            if (!error) {
+                alert('Status KTP berhasil diperbarui!');
+                loadPendingKTP();
+            }
+        }
+
+        // Fungsi Load Laporan Pelanggaran Transaksi Jasa Pacaran/Pekerjaan
+        async function loadReports() {
+            const tbody = document.getElementById('report-table-body');
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">Memuat laporan...</td></tr>';
+
+            const { data, error } = await supabase
+                .from('reports')
+                .select('*')
+                .eq('status_peninjauan', 'pending');
+
+            tbody.innerHTML = '';
+            if (data && data.length > 0) {
+                data.forEach(report => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>ID: ${report.pelapor_id}</td>
+                            <td><span class="badge bg-warning text-dark">${report.terlapor_id}</span></td>
+                            <td><p class="mb-0 text-danger">${report.alasan}</p></td>
+                            <td>
+                                <button onclick="banUser('${report.terlapor_id}', '${report.id}')" class="btn btn-sm btn-dark">Blokir Akun Permanen</button>
+                            </td>
+                        </tr>`;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Aplikasi kondusif, tidak ada laporan pelanggaran.</td></tr>';
+            }
+        }
+
+        // Otoritas Penuh: Blokir Pengguna Bermasalah
+        async function banUser(userId, reportId) {
+            if (confirm('Apakah Anda yakin ingin memblokir permanen pengguna ini?')) {
+                await supabase.from('profiles').update({ status_akun: 'banned' }).eq('id', userId);
+                await supabase.from('reports').update({ status_peninjauan: 'selesai' }).eq('id', reportId);
+                alert('Pengguna berhasil dibanned dari aplikasi!');
+                loadReports();
+            }
+        }
+
+        // Jalankan fungsi otomatis saat halaman web dibuka
+        window.onload = function() {
+            loadPendingKTP();
+            loadReports();
+        }
+    </script>
+</body>
+</html>
